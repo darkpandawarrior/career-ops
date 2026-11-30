@@ -30,6 +30,20 @@ const CHILD = 'console.log("MARKER-OUT"); console.error("MARKER-ERR"); process.e
 const OK_CHILD = 'console.log("OK");';
 
 {
+  const payload = '$(printf injected); & | " \' spaces';
+  const result = run(NODE, ['-e', 'console.log(process.argv[1])', payload], { shell: true });
+  if (result === payload) pass('run() keeps metacharacters literal even when options request a shell');
+  else fail('run() allowed shell parsing of an argument');
+}
+
+for (const args of ['not-an-argv-array', [1]]) {
+  let rejected = false;
+  try { run(NODE, args); } catch (e) { rejected = e instanceof TypeError; }
+  if (rejected) pass('run() rejects arguments outside the string-array contract');
+  else fail('run() accepted invalid arguments');
+}
+
+{
   const result = run(NODE, ['-e', CHILD], { stdio: ['pipe', 'pipe', 'pipe'] });
   if (result === null) pass('run() still signals failure by returning null');
   else fail(`run() must return null on a non-zero exit, got ${JSON.stringify(result)}`);
